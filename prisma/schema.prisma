@@ -1,0 +1,85 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+model User {
+  id            Int       @id       @default(autoincrement())
+  name          String
+  email         String    @unique
+  password      String
+  active        Boolean             @default(true)
+  createdAt     DateTime            @default(now())
+  deletedAt     DateTime?
+
+  cart          Cart?
+  orders        Order[]
+}
+
+model Product {
+  id                Int        @id                       @default(autoincrement())
+  name              String
+  price             Decimal    @db.Decimal(10,2)         @default(0.00)
+  stock             Int                                  @default(1)
+  description       String
+  active            Boolean                              @default(true)
+  createdAt         DateTime                             @default(now())
+  deletedAt         DateTime?
+
+  cart_items        CartItem[]
+  order_items       OrderItem[]
+}
+
+model Cart {
+  id            Int       @id       @default(autoincrement())
+  id_user       Int       @unique
+  createdAt     DateTime            @default(now())
+  
+  user          User      @relation(fields: [id_user], references: [id])
+  items         CartItem[]
+}
+
+model CartItem {
+  id            Int       @id       @default(autoincrement())
+  id_cart       Int
+  id_product    Int
+  quantity      Int                 @default(1)
+
+  product       Product             @relation(fields: [id_product], references: [id])
+  cart          Cart                @relation(fields: [id_cart], references: [id])
+
+  @@unique([id_cart, id_product])
+}
+
+model Order {
+  id            Int       @id                       @default(autoincrement())
+  id_user       Int
+  price         Decimal   @db.Decimal(10,2)         @default(0.00)
+  status        STATUS                              @default(pending)
+  createdAt     DateTime                            @default(now())
+
+  user      User                @relation(fields: [id_user], references: [id])
+  items     OrderItem[]  
+}
+
+model OrderItem {
+  id          Int         @id                     @default(autoincrement())
+  id_product  Int
+  id_order    Int
+  quantity    Int                                 @default(1)
+  unit_price  Decimal     @db.Decimal(10,2)       @default(0.00)
+  createdAt   DateTime                            @default(now())
+
+  product     Product                             @relation(fields: [id_product], references: [id])
+  order       Order                               @relation(fields: [id_order], references: [id])
+}
+
+enum STATUS {
+  paid
+  pending
+  cancelled
+}
